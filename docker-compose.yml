@@ -2,7 +2,10 @@ name: owasp-top10-2025-lab
 
 services:
   app:
-    build: ./app
+    build:
+      context: ./app
+      args:
+        APP_MODE: ${APP_MODE:-vulnerable}
     container_name: owasp-app
     environment:
       APP_MODE: ${APP_MODE:-vulnerable}
@@ -11,6 +14,7 @@ services:
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-local-demo-admin}
       APP_USER_USER: ${APP_USER_USER:-demo}
       APP_USER_PASSWORD: ${APP_USER_PASSWORD:-local-demo-user}
+      APP_FETCH_ALLOWLIST: ${APP_FETCH_ALLOWLIST:-app:8000}
     volumes:
       - app-data:/data
       - ./runtime/audit:/runtime/audit
