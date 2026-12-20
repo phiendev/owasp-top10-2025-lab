@@ -1,0 +1,10 @@
+# Structured JSON access log consumed by detections/detect.py.
+# Replaces the image's logging.conf.template so every proxied request is
+# recorded with method, path, status and the headers detections need.
+log_format lab_json escape=json
+    '{"ts":"$time_iso8601","src":"$remote_addr","method":"$request_method",'
+    '"uri":"$request_uri","status":$status,"user_agent":"$http_user_agent",'
+    '"cookie":"$http_cookie","auth_token":"$http_x_auth_token","body":"$request_body"}';
+
+access_log ${ACCESSLOG} lab_json;
+error_log ${ERRORLOG} ${LOGLEVEL};

@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help up down reset logs status smoke exploit benign attacks
+.PHONY: help up down reset logs status smoke exploit benign attacks attack-waf benign-waf detect test-detections
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\nTargets:\n"} /^[a-zA-Z_-]+:.*?## / { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -31,3 +31,15 @@ benign: ## Run normal user traffic (false-positive baseline)
 	./scripts/attacks.sh benign
 
 attacks: exploit benign ## Run the exploit checks and benign traffic
+
+benign-waf: ## Send benign traffic through the ModSecurity WAF
+	LAB_URL=http://waf:8080 ./scripts/attacks.sh benign
+
+attack-waf: ## Send attack traffic through the WAF (for detection demo)
+	LAB_URL=http://waf:8080 ./scripts/attacks.sh exploit --expect any
+
+detect: ## Run detection rules over WAF and app audit logs
+	python3 detections/detect.py
+
+test-detections: ## Run the assert-based detection rule self-checks
+	python3 detections/test_detect.py

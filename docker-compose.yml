@@ -44,6 +44,33 @@ services:
       internal-net:
         ipv4_address: 172.33.0.20
 
+  waf:
+    image: owasp/modsecurity-crs:4.25.2-nginx-alpine-lts@sha256:d8c6fd5fbe72bff6f5d7631e735cfc09340e12d46a9b05816ccea3923cc7aa50
+    container_name: owasp-waf
+    environment:
+      BACKEND: http://app:8000
+      PORT: "8080"
+      SERVER_NAME: waf
+      MODSEC_RULE_ENGINE: "on"
+      MODSEC_AUDIT_ENGINE: "RelevantOnly"
+      MODSEC_AUDIT_LOG: /var/log/waf/modsecurity.json
+      MODSEC_AUDIT_LOG_FORMAT: JSON
+      ACCESSLOG: /var/log/waf/access.jsonl
+    volumes:
+      - ./security/waf/logging.conf.template:/etc/nginx/templates/conf.d/logging.conf.template:ro
+      - ./runtime/waf:/var/log/waf
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      lab-net:
+        ipv4_address: 172.32.0.30
+
   attacker:
     build: ./attacker
     container_name: owasp-attacker
@@ -59,6 +86,8 @@ services:
       - ./runtime/audit:/runtime/audit:ro
     depends_on:
       app:
+        condition: service_healthy
+      waf:
         condition: service_healthy
     networks:
       lab-net:
