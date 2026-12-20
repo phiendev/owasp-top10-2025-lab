@@ -16,15 +16,27 @@ and automated before/after verification.
 | Category | Lab feature | Exploit demo |
 |---|---|---|
 | A01 Broken Access Control | `/api/users/<id>`, `/fetch?url=` | IDOR to read another user, SSRF to internal service |
-| A02 Security Misconfiguration | debug endpoint, response headers | debug info / missing headers |
+| A02 Security Misconfiguration | `/debug/config`, response headers | config/secret leak, missing security headers |
 | A03 Software Supply Chain Failures | `requirements.txt` used by app | outdated `requests` flagged by Trivy |
-| A04 Cryptographic Failures | registration/profile, cookies | weak password hash, insecure cookie flags |
-| A05 Injection | search, comments | SQL injection, stored XSS |
-| A06 Insecure Design | password reset, coupon | predictable reset token, coupon reuse |
-| A07 Authentication Failures | login | brute force without lockout, weak session handling |
-| A08 Software or Data Integrity Failures | token handling | `alg:none` JWT, unsafe deserialization |
+| A04 Cryptographic Failures | registration/login hashes, cookies | unsalted MD5, insecure cookie flags |
+| A05 Injection | `/search`, `/comments` | SQL injection, stored XSS |
+| A06 Insecure Design | `/reset/request`, `/reset/confirm` | predictable reset token |
+| A07 Authentication Failures | `/login`, `/register` | brute force without lockout |
+| A08 Software or Data Integrity Failures | `/token`, `/admin` | unsigned token accepted |
 | A09 Security Logging & Alerting Failures | audit log + alert rules | attacks logged and alerted; benign has zero alerts |
-| A10 Mishandling of Exceptional Conditions | upload, malformed input | stack trace leak / fail-open |
+| A10 Mishandling of Exceptional Conditions | `/divide`, error handler | stack trace leak / fail-open |
+
+## Quick start
+
+```sh
+make up      # build and start app, internal service and attacker
+make smoke   # check every category endpoint from the attacker container
+make down    # stop, keep runtime logs
+make reset   # stop and delete volumes and runtime logs
+```
+
+The lab is uncommitted work in progress; exploits, detections, secure mode,
+DevSecOps scans, verification and evidence are added in later steps.
 
 ## Planned architecture
 
