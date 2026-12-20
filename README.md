@@ -29,10 +29,13 @@ and automated before/after verification.
 ## Quick start
 
 ```sh
-make up      # build and start app, internal service and attacker
-make smoke   # check every category endpoint from the attacker container
-make down    # stop, keep runtime logs
-make reset   # stop and delete volumes and runtime logs
+make up       # build and start app, internal service and attacker
+make smoke    # check every category endpoint from the attacker container
+make exploit  # run the ten OWASP Top 10:2025 exploits (vulnerable mode)
+make benign   # run normal user traffic (false-positive baseline)
+make attacks  # exploit + benign
+make down     # stop, keep runtime logs
+make reset    # stop and delete volumes and runtime logs
 ```
 
 The lab is uncommitted work in progress; exploits, detections, secure mode,

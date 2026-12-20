@@ -47,6 +47,16 @@ services:
   attacker:
     build: ./attacker
     container_name: owasp-attacker
+    environment:
+      LAB_APP_URL: http://app:8000
+      LAB_AUDIT_LOG: /runtime/audit/app.jsonl
+      APP_ADMIN_USER: ${APP_ADMIN_USER:-admin}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-local-demo-admin}
+      APP_USER_USER: ${APP_USER_USER:-demo}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:-local-demo-user}
+    volumes:
+      - ./scripts/attacks:/lab/attacks:ro
+      - ./runtime/audit:/runtime/audit:ro
     depends_on:
       app:
         condition: service_healthy
