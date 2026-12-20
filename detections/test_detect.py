@@ -102,6 +102,8 @@ def test_app_audit_benign_and_attack():
         {"ts": T.format(3), "src": "1", "event": "password_reset", "username": "admin"},
         {"ts": T.format(4), "src": "1", "event": "admin_access_denied", "reason": "invalid token"},
         {"ts": T.format(5), "src": "1", "event": "unhandled_error", "path": "/divide"},
+        {"ts": T.format(6), "src": "1", "event": "invalid_input", "path": "/divide",
+         "reason": "division by zero"},
     ]
     got = rules(app_audit_alerts(attacks))
     expected = {
@@ -110,7 +112,7 @@ def test_app_audit_benign_and_attack():
         ("A05", "app-sqli-pattern-in-search"),
         ("A06", "app-admin-password-reset"),
         ("A08", "app-admin-token-activity"),
-        ("A10", "app-unhandled-error"),
+        ("A10", "app-error-handling-probe"),
     }
     assert expected <= got, expected - got
 

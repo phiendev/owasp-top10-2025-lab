@@ -10,6 +10,9 @@ bp = Blueprint("misconfig", __name__)
 
 @bp.get("/debug/config")
 def debug_config():
+    if MODE == "secure":
+        audit("debug_config_blocked")
+        return jsonify(error="not found"), 404
     audit("debug_config_viewed")
     return jsonify(
         mode=MODE,

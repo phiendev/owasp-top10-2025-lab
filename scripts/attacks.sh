@@ -18,9 +18,8 @@ case "$command" in
 esac
 
 # LAB_URL overrides the target inside the attacker container (e.g. http://waf:8080).
-extra=()
 if [[ -n "${LAB_URL:-}" ]]; then
-  extra=(-e "LAB_APP_URL=${LAB_URL}")
+  "${COMPOSE[@]}" exec -T -e "LAB_APP_URL=${LAB_URL}" attacker python "$script" "$@"
+else
+  "${COMPOSE[@]}" exec -T attacker python "$script" "$@"
 fi
-
-"${COMPOSE[@]}" exec -T "${extra[@]}" attacker python "$script" "$@"

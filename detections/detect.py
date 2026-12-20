@@ -211,7 +211,7 @@ def app_audit_alerts(events: list[dict]) -> list[Alert]:
                                 f"{src} attempted internal URL {ev.get('url')} (event {event})"))
         elif event == "user_viewed" and ev.get("allowed") is False:
             alerts.append(Alert(ts, "A01", "app-idor-denied-user-read", "high", "app-audit",
-                                f"{src} tried to read user {ev.get('user_id')} as {ev.get('actor')}"))
+                                f"{src} tried to read user {ev.get('user_id')} as {ev.get('actor') or 'anonymous'}"))
         elif event == "search" and SQLI_RE.search(str(ev.get("query", ""))):
             alerts.append(Alert(ts, "A05", "app-sqli-pattern-in-search", "high", "app-audit",
                                 f"{src} sent SQLi-like search query {ev.get('query')!r}"))
@@ -221,9 +221,9 @@ def app_audit_alerts(events: list[dict]) -> list[Alert]:
         elif event in ("admin_access", "admin_access_denied"):
             alerts.append(Alert(ts, "A08", "app-admin-token-activity", "high", "app-audit",
                                 f"{src} {event} user={ev.get('user', ev.get('reason', 'unknown'))}"))
-        elif event == "unhandled_error":
-            alerts.append(Alert(ts, "A10", "app-unhandled-error", "medium", "app-audit",
-                                f"{src} triggered an unhandled error on {ev.get('path', '?')}"))
+        elif event == "unhandled_error" or (event == "invalid_input" and ev.get("path") == "/divide"):
+            alerts.append(Alert(ts, "A10", "app-error-handling-probe", "medium", "app-audit",
+                                f"{src} triggered {event} on {ev.get('path', '?')} ({ev.get('reason', 'no detail')})"))
         elif event in ("login_failed", "login_blocked"):
             dt = parse_ts(ts)
             if dt:

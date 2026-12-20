@@ -50,6 +50,18 @@ make benign-waf && python3 detections/detect.py --expect clean
 make attack-waf && python3 detections/detect.py --expect alerts
 ```
 
+Secure mode (switching modes rebuilds the app image and reseeds the DB, so
+reset first):
+
+```sh
+make reset && APP_MODE=secure make up
+APP_MODE=secure make smoke
+APP_MODE=secure ./scripts/attacks.sh exploit --expect blocked
+APP_MODE=secure ./scripts/attacks.sh benign
+APP_MODE=secure make benign-waf && python3 detections/detect.py --expect clean
+APP_MODE=secure make attack-waf && python3 detections/detect.py --expect alerts
+```
+
 The lab is uncommitted work in progress; exploits, detections, secure mode,
 DevSecOps scans, verification and evidence are added in later steps.
 

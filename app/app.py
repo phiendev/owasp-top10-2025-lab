@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Deliberately vulnerable Flask app for the OWASP Top 10:2025 lab.
 
-APP_MODE=vulnerable (default) demonstrates the ten weaknesses; the secure
-fixes are added in a later step. All data and credentials are lab demo values.
+APP_MODE=vulnerable (default) demonstrates the ten weaknesses; APP_MODE=secure
+enables the matching fixes. All data and credentials are lab demo values.
 
 Modules:
   config.py      environment settings
@@ -16,12 +16,13 @@ from __future__ import annotations
 import os
 import traceback
 
-from flask import Flask, Response, jsonify
+from flask import Flask, Response, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from config import MODE, SECRET_KEY
 from db import init_db
 from routes import register_routes
+from security import audit
 
 
 def create_app() -> Flask:
@@ -36,6 +37,20 @@ def create_app() -> Flask:
     init_db()
     register_routes(app)
 
+    # A02: secure mode sends the baseline security headers.
+    @app.after_request
+    def security_headers(response):
+        if MODE == "secure":
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault("X-Frame-Options", "DENY")
+            response.headers.setdefault("Referrer-Policy", "no-referrer")
+            response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'none'; object-src 'none'; frame-ancestors 'none'",
+            )
+        return response
+
     # A10: Mishandling of Exceptional Conditions - traceback leak and fail-open errors.
     @app.errorhandler(Exception)
     def handle_exception(exc):
@@ -44,6 +59,7 @@ def create_app() -> Flask:
         if MODE == "vulnerable":
             return Response(traceback.format_exc(), status=500, mimetype="text/plain")
         app.logger.exception("unhandled error")
+        audit("unhandled_error", path=request.path)
         return jsonify(error="internal server error"), 500
 
     return app

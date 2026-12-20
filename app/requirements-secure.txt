@@ -1,0 +1,3 @@
+Flask==3.1.3
+# Patched dependency for the secure mode of the A03 supply chain scenario.
+requests==2.32.5

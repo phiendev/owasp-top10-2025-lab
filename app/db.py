@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from config import ADMIN_PASSWORD, ADMIN_USER, DB_PATH, DEMO_PASSWORD, DEMO_USER
-from security import md5
+from security import hash_password
 
 
 def db() -> sqlite3.Connection:
@@ -38,6 +38,11 @@ def init_db() -> None:
             token TEXT NOT NULL,
             expires REAL NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            attempted_at REAL NOT NULL
+        );
         """
     )
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
@@ -45,9 +50,9 @@ def init_db() -> None:
             "INSERT INTO users (username, email, role, password_hash, api_key)"
             " VALUES (?, ?, ?, ?, ?)",
             [
-                (ADMIN_USER, "admin@lab.test", "admin", md5(ADMIN_PASSWORD), "admin-demo-key"),
-                (DEMO_USER, "demo@lab.test", "user", md5(DEMO_PASSWORD), "demo-user-key"),
-                ("alice", "alice@lab.test", "user", md5("local-demo-alice"), "alice-user-key"),
+                (ADMIN_USER, "admin@lab.test", "admin", hash_password(ADMIN_PASSWORD), "admin-demo-key"),
+                (DEMO_USER, "demo@lab.test", "user", hash_password(DEMO_PASSWORD), "demo-user-key"),
+                ("alice", "alice@lab.test", "user", hash_password("local-demo-alice"), "alice-user-key"),
             ],
         )
         conn.executemany(
