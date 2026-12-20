@@ -29,13 +29,25 @@ and automated before/after verification.
 ## Quick start
 
 ```sh
-make up       # build and start app, internal service and attacker
-make smoke    # check every category endpoint from the attacker container
-make exploit  # run the ten OWASP Top 10:2025 exploits (vulnerable mode)
-make benign   # run normal user traffic (false-positive baseline)
-make attacks  # exploit + benign
-make down     # stop, keep runtime logs
-make reset    # stop and delete volumes and runtime logs
+make up             # build and start app, internal service, WAF and attacker
+make smoke          # check every category endpoint from the attacker container
+make exploit        # run the ten OWASP Top 10:2025 exploits (vulnerable mode)
+make benign         # run normal user traffic (false-positive baseline)
+make attacks        # exploit + benign (direct to app)
+make benign-waf     # normal user traffic through the ModSecurity WAF
+make attack-waf     # attack traffic through the WAF (CRS blocks SQLi/XSS)
+make detect         # run detection rules over WAF and app audit logs
+make test-detections
+make down           # stop, keep runtime logs
+make reset          # stop and delete volumes and runtime logs
+```
+
+Detection demo with a clean false-positive baseline:
+
+```sh
+make reset && make up
+make benign-waf && python3 detections/detect.py --expect clean
+make attack-waf && python3 detections/detect.py --expect alerts
 ```
 
 The lab is uncommitted work in progress; exploits, detections, secure mode,
@@ -102,6 +114,7 @@ docs/          architecture, OWASP mapping, detections, evidence, runbook
 
 - Local lab only; attack scripts target fixed lab addresses, no external targets.
 - Demo credentials only; `.env` is git-ignored.
-- Detection is alerting, not inline blocking (except the optional WAF).
+- The ModSecurity WAF blocks obvious SQLi/XSS inline; other attacks are
+  detected from WAF access logs and (in secure mode) the app JSON audit log.
 - ZAP baseline and Semgrep images are heavy; run sequentially.
 - Evidence is generated from real runs; nothing fabricated.

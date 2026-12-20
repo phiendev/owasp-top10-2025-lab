@@ -27,7 +27,7 @@ def main() -> int:
     r = client.get("/")
     check("index", r.status == 200 and "OWASP Top 10:2025" in r.body, f"GET / -> {r.status}")
     r = client.get("/healthz")
-    check("healthz", r.status == 200 and r.body.strip() == "ok", f"GET /healthz -> {r.status}")
+    check("healthz", r.status == 200 and r.body.strip().lower() == "ok", f"GET /healthz -> {r.status}")
     r = client.get("/version")
     check("version", r.status == 200 and r.json().get("mode") is not None, f"GET /version -> {r.status}")
 
