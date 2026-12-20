@@ -1,0 +1,51 @@
+# --- Local environment & secrets -------------------------------------------------
+.env
+.env.*
+!.env.example
+*.local
+docker-compose.override.yml
+compose.override.yml
+
+# Certificates / keys (never commit real ones)
+*.pem
+*.key
+*.p12
+*.pfx
+
+# --- Runtime data, logs & scan outputs -------------------------------------------
+runtime/
+logs/
+reports/
+*.log
+*.jsonl
+trivy-cache/
+zap-reports/
+
+# --- Python ----------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Build / coverage / test artifacts -------------------------------------------
+dist/
+build/
+.coverage.*
+
+# --- Editors / OS ----------------------------------------------------------------
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.bak

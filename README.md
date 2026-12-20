@@ -1,0 +1,92 @@
+# OWASP Top 10:2025 Web Application Security Lab
+
+A local web application security lab covering all ten categories of the
+**OWASP Top 10:2025**: a deliberately vulnerable Flask app with a matching
+fixed (`secure`) mode, real exploit scripts, attack detection, DevSecOps scans
+and automated before/after verification.
+
+**attack scripts → vulnerable app (exploited) → detections (audit log + WAF)
+→ secure app (blocked) → `make verify` + evidence**
+
+> Work in progress: repo skeleton first; app, exploits, detections, secure
+> mode, security scans, verification, evidence and docs are built step by step.
+
+## OWASP Top 10:2025 coverage (planned)
+
+| Category | Lab feature | Exploit demo |
+|---|---|---|
+| A01 Broken Access Control | `/api/users/<id>`, `/fetch?url=` | IDOR to read another user, SSRF to internal service |
+| A02 Security Misconfiguration | debug endpoint, response headers | debug info / missing headers |
+| A03 Software Supply Chain Failures | `requirements.txt` used by app | outdated `requests` flagged by Trivy |
+| A04 Cryptographic Failures | registration/profile, cookies | weak password hash, insecure cookie flags |
+| A05 Injection | search, comments | SQL injection, stored XSS |
+| A06 Insecure Design | password reset, coupon | predictable reset token, coupon reuse |
+| A07 Authentication Failures | login | brute force without lockout, weak session handling |
+| A08 Software or Data Integrity Failures | token handling | `alg:none` JWT, unsafe deserialization |
+| A09 Security Logging & Alerting Failures | audit log + alert rules | attacks logged and alerted; benign has zero alerts |
+| A10 Mishandling of Exceptional Conditions | upload, malformed input | stack trace leak / fail-open |
+
+## Planned architecture
+
+```text
+ attacker (curl/python exploit scripts)
+              │
+              ▼
+   waf (ModSecurity CRS, nginx)  ──► audit logs
+              │
+              ▼
+   app (Flask + SQLite, APP_MODE=vulnerable|secure) ──► JSON audit log
+              │
+              ▼
+   detections (Python rules) + scripts/report
+```
+
+## Planned components
+
+| Component | Role |
+|---|---|
+| `app` | Flask + SQLite app with `APP_MODE=vulnerable` and `APP_MODE=secure` |
+| `attacker` | Runtime for attack scripts (curl, Python) targeting only lab hosts |
+| `waf` | ModSecurity + OWASP CRS in front of the app (detection layer) |
+| `detections/` | Detection rules over app audit logs and WAF logs |
+| `security/` | Semgrep, Trivy, Gitleaks and ZAP configuration |
+| `scripts/` | Lifecycle, exploits, benign traffic, reports, verify, evidence |
+| `docs/` | Architecture, OWASP mapping, detections, evidence, triage runbook |
+
+## Planned detection and DevSecOps tooling
+
+- Detection: app JSON audit log + rule-based alerting; ModSecurity CRS (nginx).
+- SAST: Semgrep with local rules.
+- SCA: Trivy (filesystem / `requirements.txt`).
+- Secret scan: Gitleaks.
+- DAST: ZAP baseline scan (run separately / in CI).
+- CI: GitHub Actions running security scans and tests.
+
+## Planned stack (pinned images from step 0 spike)
+
+- `python:3.12-alpine` (app base; Flask 3.1.3 + SQLite)
+- `owasp/modsecurity-crs:4.25.2-nginx-alpine-lts` (WAF)
+- `semgrep/semgrep:1.190.0`, `aquasec/trivy:0.77.0`,
+  `ghcr.io/gitleaks/gitleaks:v8.29.1`, `zaproxy/zap-stable:2.17.1`
+- No ELK stack and no network-sensor capture: this project is application-layer
+  web security (Projects 2 and 3 cover SIEM and network NSM).
+
+## Repository layout
+
+```text
+app/           Flask app (vulnerable + secure modes)
+attacker/      attacker container image
+detections/    detection rules and alerting
+security/      semgrep / trivy / gitleaks / zap configuration
+scripts/       lifecycle, exploits, scanning, report, verify, evidence
+docs/          architecture, OWASP mapping, detections, evidence, runbook
+.env.example   demo app settings and fake credentials (.env is git-ignored)
+```
+
+## Scope and limitations (planned)
+
+- Local lab only; attack scripts target fixed lab addresses, no external targets.
+- Demo credentials only; `.env` is git-ignored.
+- Detection is alerting, not inline blocking (except the optional WAF).
+- ZAP baseline and Semgrep images are heavy; run sequentially.
+- Evidence is generated from real runs; nothing fabricated.
