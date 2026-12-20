@@ -1,0 +1,70 @@
+name: owasp-top10-2025-lab
+
+services:
+  app:
+    build: ./app
+    container_name: owasp-app
+    environment:
+      APP_MODE: ${APP_MODE:-vulnerable}
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-local-demo-secret-key}
+      APP_ADMIN_USER: ${APP_ADMIN_USER:-admin}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-local-demo-admin}
+      APP_USER_USER: ${APP_USER_USER:-demo}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:-local-demo-user}
+    volumes:
+      - app-data:/data
+      - ./runtime/audit:/runtime/audit
+    depends_on:
+      internal:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      lab-net:
+        ipv4_address: 172.32.0.10
+      internal-net:
+        ipv4_address: 172.33.0.10
+
+  internal:
+    image: python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+    container_name: owasp-internal
+    command: ["python", "-m", "http.server", "8080", "--directory", "/srv"]
+    volumes:
+      - ./internal:/srv:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/secret.txt', timeout=3)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      internal-net:
+        ipv4_address: 172.33.0.20
+
+  attacker:
+    build: ./attacker
+    container_name: owasp-attacker
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      lab-net:
+        ipv4_address: 172.32.0.20
+
+networks:
+  lab-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.32.0.0/24
+  internal-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.33.0.0/24
+
+volumes:
+  app-data:
