@@ -47,7 +47,8 @@ def create_app() -> Flask:
             response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
             response.headers.setdefault(
                 "Content-Security-Policy",
-                "default-src 'self'; script-src 'none'; object-src 'none'; frame-ancestors 'none'",
+                "default-src 'self'; script-src 'none'; object-src 'none'; "
+                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
             )
         return response
 

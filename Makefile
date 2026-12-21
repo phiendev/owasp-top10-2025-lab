@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help up down reset logs status smoke exploit benign attacks attack-waf benign-waf detect test-detections
+.PHONY: help up down reset logs status smoke exploit benign attacks attack-waf benign-waf detect test-detections scan scan-sast scan-sca scan-secrets scan-dast test-scans
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\nTargets:\n"} /^[a-zA-Z_-]+:.*?## / { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -43,3 +43,20 @@ detect: ## Run detection rules over WAF and app audit logs
 
 test-detections: ## Run the assert-based detection rule self-checks
 	python3 detections/test_detect.py
+
+scan: scan-sast scan-sca scan-secrets ## Run static security scans (Semgrep, Trivy, Gitleaks)
+
+scan-sast: ## Run Semgrep SAST with the local rules over the Flask app
+	./scripts/scans.sh sast
+
+scan-sca: ## Run Trivy dependency scan (vulnerable vs secure requirements)
+	./scripts/scans.sh sca
+
+scan-secrets: ## Run Gitleaks over git history
+	./scripts/scans.sh secrets
+
+scan-dast: ## Run ZAP baseline against the running app (headers before/after)
+	./scripts/scans.sh dast
+
+test-scans: ## Run the assert-based scan report validation self-checks
+	python3 scripts/test_scan.py
