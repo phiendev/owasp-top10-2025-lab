@@ -88,6 +88,7 @@ services:
     volumes:
       - ./scripts/attacks:/lab/attacks:ro
       - ./runtime/audit:/runtime/audit:ro
+      - ./runtime/verify:/verify
     depends_on:
       app:
         condition: service_healthy

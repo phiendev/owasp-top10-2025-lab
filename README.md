@@ -8,9 +8,9 @@ and automated before/after verification.
 **attack scripts → vulnerable app (exploited) → detections (audit log + WAF)
 → secure app (blocked) → `make verify` + evidence**
 
-> Work in progress: app, exploits, detections, secure mode and security scans
-> are in place; the verification matrix, evidence and final docs are added in
-> later steps.
+> Work in progress: app, exploits, detections, secure mode, security scans and
+> the before/after verification are in place; published evidence and final docs
+> are added in later steps.
 
 ## OWASP Top 10:2025 coverage (planned)
 
@@ -45,8 +45,10 @@ make scan-sca       # Trivy: vulnerable requirements flagged, secure clean
 make scan-secrets   # Gitleaks over git history
 make scan-dast      # ZAP baseline against the running app (A02 headers)
 make test-scans
+make verify         # full vulnerable/secure run + matrix report
+make test-report
 make down           # stop, keep runtime logs
-make reset          # stop and delete volumes and runtime logs
+make reset          # stop, delete volumes and logs (reports are kept)
 ```
 
 Detection demo with a clean false-positive baseline:
@@ -83,10 +85,21 @@ DevSecOps scans (`runtime/reports/` holds the generated JSON/HTML reports):
   header alerts: present in vulnerable mode, gone in secure mode:
   `make scan-dast` (vulnerable) and `APP_MODE=secure make scan-dast` (secure).
 - **CI** — `.github/workflows/ci.yml` runs the self-tests, the static scans and
-  a DAST before/after job on GitHub Actions.
+  the full `make verify` before/after run (artifacts uploaded) on GitHub Actions.
 
-The lab is uncommitted work in progress; the verification matrix, evidence and
-final docs are added in later steps.
+Verification (`make verify`):
+
+- Runs the static scans, then boots vulnerable mode and secure mode in turn.
+- In each mode: smoke test, benign traffic through the WAF (0 alerts), attack
+  traffic through the WAF (alerts), the exploit suite (`exploited` vs
+  `blocked`), the ZAP baseline scan and the detection rules over phase-specific
+  log snapshots.
+- Writes `runtime/reports/owasp-top10-matrix.md` / `.json` with the category
+  matrix and gate summary, plus the raw artifacts under `runtime/verify/`.
+- `make test-report` runs the assert-based self-checks for the report builder.
+
+The lab is uncommitted work in progress; published evidence and final docs are
+added in later steps.
 
 ## Planned architecture
 
