@@ -2,7 +2,8 @@
 
 Each category has a vulnerable implementation, a real exploit check, a
 detection path and a secure-mode fix verified by `make verify`. Raw evidence
-for the latest run is in [evidence/README.md](evidence/README.md).
+for the latest run is in [evidence/before-after.md](evidence/before-after.md)
+and the [evidence index](evidence/README.md).
 
 | Category | Feature / endpoint | Vulnerable behaviour | Exploit check | Detection | Secure fix |
 |---|---|---|---|---|---|
@@ -17,10 +18,27 @@ for the latest run is in [evidence/README.md](evidence/README.md).
 | **A09 Security Logging & Alerting Failures** | `app/security.py` audit log, `detections/detect.py` | Vulnerable mode writes no app audit events; attacks rely only on WAF logs | `missing_audit_log` (reads the audit log) | Secure mode writes JSON audit events; detection rules raise alerts across WAF, ModSecurity and app audit; benign traffic yields 0 alerts | JSON audit log on security events with source IP and timestamp; rule-based alerting with benign false-positive check |
 | **A10 Mishandling of Exceptional Conditions** | `GET /divide?a=&b=`, error handler | Division by zero / non-integer input leaks Python traceback; errors fail open | `traceback_leak` | WAF access: `waf-divide-error-probe`; app audit: `app-error-handling-probe`; Semgrep rule `owasp-a10-traceback-in-response` | Input validation → HTTP 400; unhandled errors return generic JSON 500 and are audited |
 
+## Where each fix lives
+
+| Category | Vulnerable / shared code | Secure control location |
+|---|---|---|
+| A01 | `app/routes/access.py` (`api_user`, `fetch_url`) | `app/routes/access.py` session + owner/admin check and `_allowed_target()` allowlist; `app/config.py` `FETCH_ALLOWLIST` |
+| A02 | `app/routes/misconfig.py`, `app/app.py` | `app/routes/misconfig.py` secure 404; `app/app.py` `security_headers()` after-request hook |
+| A03 | `app/requirements.txt`, `app/Dockerfile` | `app/requirements-secure.txt` selected via Docker build `ARG APP_MODE` |
+| A04 | `app/security.py` `md5()`, `hash_password()` | `app/security.py` PBKDF2 branch; `app/app.py` `SESSION_COOKIE_*` settings |
+| A05 | `app/routes/injection.py` | `app/routes/injection.py` parameterized `?` query and `html.escape()` |
+| A06 | `app/routes/reset.py` | `app/routes/reset.py` `secrets.token_urlsafe(32)`, SHA-256 storage, 15 min TTL, delete after use |
+| A07 | `app/routes/auth.py` | `app/routes/auth.py` `LOCKOUT_THRESHOLD = 5`, `LOCKOUT_WINDOW_SECONDS = 900`, `login_attempts` table |
+| A08 | `app/security.py` `verify_token()` | `app/security.py` HMAC-SHA256 `sign()` + `hmac.compare_digest()` check |
+| A09 | `app/security.py` `audit()` no-op in vulnerable mode | `app/security.py` JSON audit writer + `detections/detect.py` rules |
+| A10 | `app/routes/errors.py`, `app/app.py` | `app/routes/errors.py` validation → 400; `app/app.py` generic JSON 500 + `audit("unhandled_error")` |
+
 ## Before/after verification
 
 `make verify` produces the full gate table and matrix in
-[evidence/verification-summary.md](evidence/verification-summary.md):
+[evidence/verification-summary.md](evidence/verification-summary.md) and the
+side-by-side observed output in
+[evidence/before-after.md](evidence/before-after.md):
 
 - Vulnerable mode: **10/10 categories exploited**, benign traffic **0 alerts**.
 - Secure mode: **0/10 categories still exploited**, benign traffic **0 alerts**.

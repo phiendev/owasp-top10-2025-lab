@@ -35,9 +35,42 @@ weakness); WAF logs still cover attack detection in both modes.
 | app-audit | A02 | `app-debug-config-access` | `debug_config_viewed` or `debug_config_blocked` |
 | app-audit | A05 | `app-sqli-pattern-in-search` | `search` query matches SQLi-like regex |
 | app-audit | A06 | `app-admin-password-reset` | `reset_requested` / `password_reset` for `admin` |
-| app-audit | A07 | `app-brute-force-login` | ≥ 5 `login_failed` / `login_blocked` events for the same source + username within 60 s |
+| app-audit | A07 | `app-brute-force-login` | ≥ 5 `login_failed` / `login_blocked` for the same source + username within 60 s |
 | app-audit | A08 | `app-admin-token-activity` | `admin_access` or `admin_access_denied` |
 | app-audit | A10 | `app-error-handling-probe` | `unhandled_error` or `invalid_input` on `/divide` |
+
+## Why these rules
+
+- **WAF access rules** need context the proxy already has: missing session
+  cookie (IDOR), `X-Auth-Token` on `/admin` (A08), request body with
+  `username=admin` (A06), failed login bursts (A07) and invalid `/divide`
+  input (A10). This catches attacks even when ModSecurity CRS does not block
+  them.
+- **ModSecurity CRS rules** cover inline-blocked injection payloads (A05) and
+  give the HTTP status/rule ID in the alert detail (`HTTP 403`, CRS rule
+  `942100` / `941100` in the latest run).
+- **App audit rules** provide application context in secure mode: denied IDOR
+  reads, blocked SSRF, debug endpoint hits, SQLi-like search queries, admin
+  reset attempts, admin token activity and error probes.
+- **Burst rules** use a sliding 60 s window per source + username with a
+  threshold of 5, matching the secure lockout threshold (5/15 min). Benign
+  traffic makes at most one login per run, so it never crosses the threshold.
+
+## Scenario → detection matrix
+
+`make verify` runs benign and attack traffic through the WAF in each mode and
+replays each phase snapshot through the rules:
+
+| Phase | Expected alerts | Evidence |
+|---|---|---|
+| Benign traffic, vulnerable mode | 0 | `docs/evidence/detections-vulnerable.md` |
+| Benign traffic, secure mode | 0 | `docs/evidence/detections-secure.md` |
+| Attack traffic, vulnerable mode | 15 (WAF access + ModSecurity; A01/A02/A05/A06/A07/A08/A10) | `docs/evidence/detections-vulnerable.md` |
+| Attack traffic, secure mode | 24 (WAF access + ModSecurity + app audit) | `docs/evidence/detections-secure.md` |
+
+A03 (dependency), A04 (crypto) and A09 (logging) are covered by the scan and
+audit-log checks rather than WAF alert rules; see
+[owasp-mapping.md](owasp-mapping.md).
 
 ## Running
 
@@ -60,6 +93,19 @@ valid numbers, token issue and reset request for the demo user. The expected
 result is **0 alerts** in both modes; `make verify` asserts this per mode over
 an isolated log snapshot. The same snapshot mechanism asserts > 0 alerts for
 attack traffic (`make attack-waf`).
+
+## Tuning and extension
+
+- Thresholds are constants at the top of `detections/detect.py`
+  (`BURST_WINDOW_SECONDS = 60`, `BURST_THRESHOLD = 5`, `SQLI_RE`). Change them
+  there, then rerun `make test-detections && make verify`.
+- New WAF logs fields go in `security/waf/logging.conf.template`; new app
+  events go through `security.audit()` in the relevant route.
+- New rules should be added to `detections/detect.py` and `test_detect.py`
+  (positive + benign test), then documented in the rule table above.
+- Lab-calibrated: a slow brute force under the threshold is not alerted, and
+  the internal URL check is a hostname/IP heuristic. This is intentional for
+  a local lab.
 
 ## Limitations
 

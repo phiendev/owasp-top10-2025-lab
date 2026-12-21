@@ -102,6 +102,41 @@ file (`scripts/lib.sh`).
 8. `make evidence` renders the committed pages under `docs/evidence/` from the
    latest real run.
 
+## Design decisions
+
+- **WAF in front, app still directly reachable from the lab network.** WAF
+  traffic generates `waf-access` and `modsecurity` logs for detection demos;
+  direct-to-app traffic lets ZAP and the `--out` exploit run inspect the app
+  without CRS interference. The host cannot reach the app at all.
+- **Mode is fixed at container start.** `APP_MODE` is a build arg selecting
+  `requirements-secure.txt` and runtime env selecting the control branches.
+  Switching modes requires `make reset` so the SQLite volume is reseeded with
+  hashes and lockout rows appropriate to the new mode.
+- **Log snapshots per phase.** `scripts/verify.py` copies only the bytes
+  appended to each log during benign traffic and then during attack traffic.
+  This keeps the benign baseline at exactly 0 alerts even though the exploit
+  suite and smoke test run in the same container session.
+- **App audit logging only in secure mode.** That contrast is the A09 lesson:
+  vulnerable mode relies on WAF logs; secure mode adds JSON audit events that
+  the same detection rules consume.
+- **Internal service only on `internal-net`.** The app has two network
+  interfaces so SSRF is the only path from `lab-net` to `internal:8080`;
+  secure mode blocks it with a host:port allowlist and disabled redirects.
+- **Pinned scanner images.** Semgrep, Trivy, Gitleaks and ZAP versions are
+  fixed in `scripts/scan.py` for reproducible scans and cached locally.
+
+## Verification and CI
+
+`make verify` is the single before/after entry point; it asserts every gate
+and fails on the first regression. GitHub Actions
+(`.github/workflows/ci.yml`) mirrors it in three jobs:
+
+| Job | What it runs |
+|---|---|
+| `tests` | `py_compile`, `bash -n`, detection / scan / report self-tests |
+| `static-scans` | `make scan-sast`, `make scan-sca`, `make scan-secrets` (full git history) |
+| `verify` | full `make verify` (vulnerable then secure), uploads `runtime/reports/` + `runtime/verify/` |
+
 ## Runtime artifacts
 
 `runtime/` is git-ignored. `make reset` removes volumes and logs but keeps
