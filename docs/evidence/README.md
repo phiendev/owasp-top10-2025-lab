@@ -10,6 +10,16 @@ the commands below.
 - Target: local Docker lab only (`app:8000`, WAF at `waf:8080`)
 - All credentials and leaked keys are demo values from `.env.example`
 
+## How to read the evidence
+
+1. `verification-summary.md` — gate table (smoke, exploit, benign,
+   detection, ZAP, scans) and the 10-category before/after matrix.
+2. `before-after.md` — side-by-side observed output for every exploit
+   check plus the secure control and the detection/scan result.
+3. `run-log.md` — every step of the `make verify` run and its result.
+4. `exploits-*.md`, `detections-*.md`, `dast-*.md` — the full per-mode
+   details behind the summary; `scans.md` — Semgrep, Trivy, Gitleaks.
+
 ## Reproduce
 
 ```sh

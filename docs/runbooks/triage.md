@@ -3,6 +3,20 @@
 This runbook covers alerts produced by this local lab. All commands run from
 the repository root and only touch local lab containers.
 
+## Triage flow
+
+```text
+alert (rule + category + source)
+   │
+   ├─ 1. confirm alert           detect.py / evidence alerts-*.json
+   ├─ 2. map rule → OWASP        docs/detections.md, docs/owasp-mapping.md
+   ├─ 3. was it blocked?         WAF status 403 / app audit event / HTTP code
+   ├─ 4. reproduce (lab only)    scripts/attacks.sh exploit --only A0x --expect any
+   ├─ 5. contain + fix           secure mode control / rotate exposed demo secrets
+   ├─ 6. verify detection        benign 0 alerts, attack > 0 alerts
+   └─ 7. update evidence         make verify && make evidence
+```
+
 ## 1. Confirm the alert
 
 ```sh
@@ -55,7 +69,8 @@ external systems.
 
 For a real environment: block the source at the edge, rotate any exposed
 secrets (see A02 debug output, A08 admin secret), and disable the vulnerable
-route. In this lab the fix is the matching secure-mode control:
+route. In this lab the fix is the matching secure-mode control (see the
+"Where each fix lives" table in [../owasp-mapping.md](../owasp-mapping.md)):
 
 ```sh
 make reset && APP_MODE=secure make up
@@ -74,9 +89,7 @@ APP_MODE=secure make attack-waf && python3 detections/detect.py --expect alerts
 Benign traffic must stay at 0 alerts while attack traffic still raises alerts.
 The full automated check is `make verify`.
 
-## 7. Update the evidence
-
-After a real fix and verification run:
+## 7. Update the evidence and close
 
 ```sh
 make verify
@@ -84,6 +97,13 @@ make evidence
 ```
 
 Review the diff under `docs/evidence/` and commit the regenerated pages.
+Close the triage only when:
+
+- [ ] the alert rule, category and source are recorded
+- [ ] the request outcome (blocked vs succeeded) is clear from WAF/app logs
+- [ ] the matching secure control is active and the exploit is blocked
+- [ ] benign traffic still produces 0 alerts and attack traffic still alerts
+- [ ] `make verify` passes and `docs/evidence/` is refreshed
 
 ## Escalation notes for production
 
