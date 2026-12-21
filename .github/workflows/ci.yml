@@ -26,6 +26,8 @@ jobs:
         run: make test-detections
       - name: Scan validator self-tests
         run: make test-scans
+      - name: Verification report self-tests
+        run: make test-report
 
   static-scans:
     name: Static security scans
@@ -44,25 +46,28 @@ jobs:
       - name: Gitleaks secret scan
         run: make scan-secrets
 
-  dast:
-    name: ZAP baseline before/after
+  verify:
+    name: Full before/after verification
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Start lab in vulnerable mode
-        run: make up
-      - name: ZAP baseline (vulnerable)
-        run: make scan-dast
-      - name: Restart lab in secure mode
-        run: make reset && APP_MODE=secure make up
-      - name: ZAP baseline (secure)
-        run: APP_MODE=secure make scan-dast
-      - name: Secure smoke test
-        run: APP_MODE=secure make smoke
+      - name: Run make verify
+        run: make verify
+      - name: Upload reports and verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-evidence
+          path: |
+            runtime/reports/
+            runtime/verify/
+          if-no-files-found: ignore
       - name: Stop lab
         if: always()
         run: make reset
