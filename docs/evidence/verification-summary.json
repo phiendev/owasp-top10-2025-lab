@@ -1,0 +1,137 @@
+{
+  "generated_at": "2026-12-21T02:42:21.815832+00:00",
+  "gates": [
+    {
+      "gate": "Smoke test",
+      "vulnerable": "SMOKE PASS: 17/17 checks",
+      "secure": "SMOKE PASS: 17/17 checks"
+    },
+    {
+      "gate": "Exploit suite",
+      "vulnerable": "10/10 categories exploited",
+      "secure": "0/10 categories still exploited"
+    },
+    {
+      "gate": "Benign traffic",
+      "vulnerable": "BENIGN PASS: 12/12 flows",
+      "secure": "BENIGN PASS: 12/12 flows"
+    },
+    {
+      "gate": "WAF benign detection",
+      "vulnerable": "0 alert(s)",
+      "secure": "0 alert(s)"
+    },
+    {
+      "gate": "WAF attack detection",
+      "vulnerable": "15 alert(s)",
+      "secure": "24 alert(s)"
+    },
+    {
+      "gate": "ZAP baseline",
+      "vulnerable": "9 alert(s); 3/3 missing-header alerts",
+      "secure": "5 alert(s); 0/3 missing-header alerts; 0 medium/high"
+    },
+    {
+      "gate": "Static scans",
+      "vulnerable": "Semgrep 7 findings; Trivy 4 CVE(s); Gitleaks 0 leak(s)",
+      "secure": "Trivy requirements-secure.txt 0 CVE(s)"
+    }
+  ],
+  "categories": [
+    {
+      "code": "A01",
+      "title": "Broken Access Control",
+      "vulnerable_exploit": "EXPLOITED (idor, ssrf)",
+      "detection": "secure attack: 4 alert(s) (app-audit, waf-access); vulnerable attack: 2 alert(s); benign: 0",
+      "secure_fix": "Session + owner/admin check; SSRF allowlist (app:8000), no redirects",
+      "secure_verification": "BLOCKED (0/2 checks)"
+    },
+    {
+      "code": "A02",
+      "title": "Security Misconfiguration",
+      "vulnerable_exploit": "EXPLOITED (debug_endpoint, security_headers)",
+      "detection": "secure attack: 4 alert(s) (app-audit, waf-access); vulnerable attack: 2 alert(s); benign: 0",
+      "secure_fix": "Debug endpoint returns 404; baseline security headers including CSP",
+      "secure_verification": "BLOCKED (0/2 checks)"
+    },
+    {
+      "code": "A03",
+      "title": "Software Supply Chain Failures",
+      "vulnerable_exploit": "EXPLOITED (outdated_dependency)",
+      "detection": "Trivy SCA: 4 CVE(s) in requests 2.25.1; secure requirements: 0 CVE(s)",
+      "secure_fix": "requirements-secure.txt pins requests 2.34.2 (patched)",
+      "secure_verification": "BLOCKED (0/1 checks)"
+    },
+    {
+      "code": "A04",
+      "title": "Cryptographic Failures",
+      "vulnerable_exploit": "EXPLOITED (weak_password_hash, insecure_cookie)",
+      "detection": "Semgrep SAST: owasp-a04-weak-md5-password-hash (found); exploit checks weak hash and cookie flags",
+      "secure_fix": "PBKDF2-SHA256 600k; no hashes returned; HttpOnly/Secure/SameSite cookies",
+      "secure_verification": "BLOCKED (0/2 checks)"
+    },
+    {
+      "code": "A05",
+      "title": "Injection",
+      "vulnerable_exploit": "EXPLOITED (sql_injection, stored_xss)",
+      "detection": "secure attack: 3 alert(s) (modsecurity); vulnerable attack: 3 alert(s); benign: 0",
+      "secure_fix": "Bound SQL parameters; HTML-escaped comments",
+      "secure_verification": "BLOCKED (0/2 checks)"
+    },
+    {
+      "code": "A06",
+      "title": "Insecure Design",
+      "vulnerable_exploit": "EXPLOITED (predictable_reset_token, account_takeover)",
+      "detection": "secure attack: 3 alert(s) (app-audit, waf-access); vulnerable attack: 3 alert(s); benign: 0",
+      "secure_fix": "Random reset token stored hashed, 15 min TTL, single use",
+      "secure_verification": "BLOCKED (0/2 checks)"
+    },
+    {
+      "code": "A07",
+      "title": "Authentication Failures",
+      "vulnerable_exploit": "EXPLOITED (no_lockout)",
+      "detection": "secure attack: 2 alert(s) (app-audit, waf-access); vulnerable attack: 1 alert(s); benign: 0",
+      "secure_fix": "Per-user lockout: 5 failures / 15 min -> 429",
+      "secure_verification": "BLOCKED (0/1 checks)"
+    },
+    {
+      "code": "A08",
+      "title": "Software or Data Integrity Failures",
+      "vulnerable_exploit": "EXPLOITED (unsigned_token_accepted, tampered_token_accepted)",
+      "detection": "secure attack: 4 alert(s) (app-audit, waf-access); vulnerable attack: 2 alert(s); benign: 0",
+      "secure_fix": "Full HMAC-SHA256 signature check with constant-time compare",
+      "secure_verification": "BLOCKED (0/2 checks)"
+    },
+    {
+      "code": "A09",
+      "title": "Security Logging & Alerting Failures",
+      "vulnerable_exploit": "EXPLOITED (missing_audit_log)",
+      "detection": "Vulnerable audit events: 0; secure audit events: 26; benign 0 alerts, secure attack 24 alert(s)",
+      "secure_fix": "JSON audit log in secure mode; detection rules + alerting",
+      "secure_verification": "BLOCKED (0/1 checks)"
+    },
+    {
+      "code": "A10",
+      "title": "Mishandling of Exceptional Conditions",
+      "vulnerable_exploit": "EXPLOITED (traceback_leak)",
+      "detection": "secure attack: 4 alert(s) (app-audit, waf-access); vulnerable attack: 2 alert(s); benign: 0",
+      "secure_fix": "Input validation (400); generic 500 JSON, no traceback",
+      "secure_verification": "BLOCKED (0/1 checks)"
+    }
+  ],
+  "artifacts": {
+    "alerts_attack_secure": "runtime/verify/secure/alerts-attack.json",
+    "alerts_attack_vulnerable": "runtime/verify/vulnerable/alerts-attack.json",
+    "alerts_benign_secure": "runtime/verify/secure/alerts-benign.json",
+    "alerts_benign_vulnerable": "runtime/verify/vulnerable/alerts-benign.json",
+    "exploit_secure": "runtime/verify/secure/exploit.json",
+    "exploit_vulnerable": "runtime/verify/vulnerable/exploit.json",
+    "gitleaks": "runtime/reports/gitleaks.json",
+    "run": "runtime/verify/run.json",
+    "semgrep": "runtime/reports/semgrep.json",
+    "trivy_secure": "runtime/reports/trivy-secure.json",
+    "trivy_vulnerable": "runtime/reports/trivy-vulnerable.json",
+    "zap_secure": "runtime/reports/zap-secure.json",
+    "zap_vulnerable": "runtime/reports/zap-vulnerable.json"
+  }
+}

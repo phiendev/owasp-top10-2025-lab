@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help up down reset logs status smoke exploit benign attacks attack-waf benign-waf detect test-detections scan scan-sast scan-sca scan-secrets scan-dast test-scans verify test-report
+.PHONY: help up down reset logs status smoke exploit benign attacks attack-waf benign-waf detect test-detections scan scan-sast scan-sca scan-secrets scan-dast test-scans verify test-report evidence
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\nTargets:\n"} /^[a-zA-Z_-]+:.*?## / { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -66,3 +66,6 @@ verify: ## Run the full vulnerable/secure verification and write the matrix repo
 
 test-report: ## Run the assert-based verification report self-checks
 	python3 scripts/test_report.py
+
+evidence: ## Regenerate docs/evidence from the latest make verify run
+	python3 scripts/evidence.py
