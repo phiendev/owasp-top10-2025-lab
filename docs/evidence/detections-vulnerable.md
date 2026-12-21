@@ -25,7 +25,7 @@ Alerts: **15**; events: WAF access 34, ModSecurity 16, app audit 0.
 | A06 | waf-admin-password-reset | high | waf-access | 172.32.0.20 called /reset/request for admin (status 200) |
 | A06 | waf-admin-password-reset | high | waf-access | 172.32.0.20 called /reset/confirm for admin (status 200) |
 | A06 | waf-admin-password-reset | high | waf-access | 172.32.0.20 called /reset/confirm for admin (status 200) |
-| A07 | waf-brute-force-login | high | waf-access | 172.32.0.20 failed 5 logins for user 'a07-probe-1797820801' within 60s |
+| A07 | waf-brute-force-login | high | waf-access | 172.32.0.20 failed 5 logins for user 'a07-probe-1797838911' within 60s |
 | A08 | waf-admin-token-use | high | waf-access | 172.32.0.20 called /admin with X-Auth-Token eyJ1c2VyIj... (status 200) |
 | A08 | waf-admin-token-use | high | waf-access | 172.32.0.20 called /admin with X-Auth-Token eyJ1c2VyIj... (status 200) |
 | A10 | waf-divide-error-probe | medium | waf-access | 172.32.0.20 probed /divide?a=1&amp;b=0 -> status 500 |

@@ -29,8 +29,8 @@ Alerts: **24**; events: WAF access 33, ModSecurity 23, app audit 26.
 | A06 | app-admin-password-reset | high | app-audit | 172.32.0.30 triggered reset_requested for admin |
 | A06 | waf-admin-password-reset | high | waf-access | 172.32.0.20 called /reset/request for admin (status 200) |
 | A06 | waf-admin-password-reset | high | waf-access | 172.32.0.20 called /reset/confirm for admin (status 400) |
-| A07 | app-brute-force-login | high | app-audit | 172.32.0.30 failed 5 logins for user 'a07-probe-1797820868' within 60s |
-| A07 | waf-brute-force-login | high | waf-access | 172.32.0.20 failed 5 logins for user 'a07-probe-1797820868' within 60s |
+| A07 | app-brute-force-login | high | app-audit | 172.32.0.30 failed 5 logins for user 'a07-probe-1797839073' within 60s |
+| A07 | waf-brute-force-login | high | waf-access | 172.32.0.20 failed 5 logins for user 'a07-probe-1797839073' within 60s |
 | A08 | app-admin-token-activity | high | app-audit | 172.32.0.30 admin_access_denied user=invalid token |
 | A08 | app-admin-token-activity | high | app-audit | 172.32.0.30 admin_access_denied user=invalid token |
 | A08 | waf-admin-token-use | high | waf-access | 172.32.0.20 called /admin with X-Auth-Token eyJ1c2VyIj... (status 401) |

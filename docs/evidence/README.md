@@ -5,7 +5,7 @@ a real local `make verify` run. Nothing here is hand-written or fabricated;
 the raw JSON/HTML reports stay in git-ignored `runtime/` and are rebuilt by
 the commands below.
 
-- Run window: `2026-12-21T02:39:26.871108+00:00` → `2026-12-21T02:42:08.553782+00:00`
+- Run window: `2026-12-21T07:40:45.860621+00:00` → `2026-12-21T07:46:21.495391+00:00`
 - Modes: vulnerable, then secure (lab reset between modes)
 - Target: local Docker lab only (`app:8000`, WAF at `waf:8080`)
 - All credentials and leaked keys are demo values from `.env.example`

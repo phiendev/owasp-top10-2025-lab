@@ -1,7 +1,7 @@
 # ZAP baseline — secure mode
 
 Source: `runtime/reports/zap-secure.json`  
-ZAP 2.17.1, generated Mon, 21 Dec 2026 02:41:56.
+ZAP 2.17.1, generated Mon, 21 Dec 2026 07:46:07.
 
 Alerts: **5**. Missing-header alerts present: **none**; not reported: 10021 X-Content-Type-Options, 10038 Content-Security-Policy, 10063 Permissions-Policy.
 

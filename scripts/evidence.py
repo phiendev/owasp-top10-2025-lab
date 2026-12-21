@@ -193,17 +193,22 @@ def _checks_cell(category: dict) -> str:
     parts = [status]
     for check in category.get("checks") or []:
         mark = "x" if check.get("exploited") else "-"
-        parts.append(
-            f"`[{mark}] {escape_text(check.get('name', ''))}`: "
-            f"{escape_text(check.get('detail', ''))}"
-        )
+        name = escape_text(check.get("name", "")).replace("`", "")
+        parts.append(f"`[{mark}] {name}`: {cell(check.get('detail', ''))}")
     return "<br>".join(parts)
 
 
 def _alert_summary(report: dict, code: str) -> tuple[int, str]:
     alerts = [alert for alert in report.get("alerts") or [] if alert.get("category") == code]
-    rules = sorted({str(alert.get("rule", "")) for alert in alerts})
-    return len(alerts), ", ".join(f"`{rule}`" for rule in rules)
+    counts: dict[str, int] = {}
+    for alert in alerts:
+        rule = str(alert.get("rule", ""))
+        counts[rule] = counts.get(rule, 0) + 1
+    parts = [
+        f"`{rule}`" + (f" ×{count}" if count > 1 else "")
+        for rule, count in sorted(counts.items())
+    ]
+    return len(alerts), ", ".join(parts)
 
 
 def before_after_page() -> list[str]:
@@ -276,7 +281,7 @@ def before_after_page() -> list[str]:
             cell(fix),
             _checks_cell(before),
             _checks_cell(after),
-            cell(evidence).replace("&lt;", "<").replace("&gt;", ">"),
+            cell(evidence),
         ]
         lines.append("| " + " | ".join(row) + " |")
     lines.append("")
