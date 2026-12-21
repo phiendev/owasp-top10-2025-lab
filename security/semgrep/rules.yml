@@ -1,0 +1,95 @@
+rules:
+  # Local Semgrep rules for the deliberately vulnerable Flask lab app.
+  # Each rule matches one OWASP Top 10:2025 weakness on purpose; APP_MODE=secure
+  # takes the safe branch at runtime (verified by the exploit suite).
+
+  - id: owasp-a01-ssrf-unrestricted-fetch
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A01 Broken Access Control: a URL taken from request args reaches
+      requests.get() without an allowlist check.
+    metadata:
+      category: A01:2025
+    pattern-sources:
+      - pattern: request.args.get(...)
+    pattern-sinks:
+      - pattern: requests.get(...)
+      - pattern: requests.post(...)
+
+  - id: owasp-a02-debug-endpoint-exposes-secrets
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A02 Security Misconfiguration: /debug/config returns secrets and
+      credentials in the HTTP response.
+    metadata:
+      category: A02:2025
+    patterns:
+      - pattern-inside: |
+          @$APP.get("/debug/config")
+          def $FUNC(...):
+            ...
+      - pattern: jsonify(..., secret_key=..., ...)
+
+  - id: owasp-a04-weak-md5-password-hash
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A04 Cryptographic Failures: passwords are stored as an unsalted MD5 hash.
+    metadata:
+      category: A04:2025
+    pattern: hashlib.md5($PASSWORD.encode()).hexdigest()
+
+  - id: owasp-a05-sql-injection-formatted-query
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A05 Injection: an f-string query is passed to execute() instead of being
+      bound as a query parameter.
+    metadata:
+      category: A05:2025
+    pattern-sources:
+      - pattern: f"..."
+    pattern-sinks:
+      - patterns:
+          - pattern: $CONN.execute($QUERY, ...)
+          - focus-metavariable: $QUERY
+
+  - id: owasp-a06-predictable-reset-token
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A06 Insecure Design: the password reset token is derived from the
+      username with MD5 instead of a cryptographically random value.
+    metadata:
+      category: A06:2025
+    pattern: md5($USERNAME)[:$N]
+
+  - id: owasp-a08-token-signature-check-mode-gated
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A08 Integrity Failures: the token signature is only checked in secure
+      mode, so the default mode accepts forged tokens.
+    metadata:
+      category: A08:2025
+    patterns:
+      - pattern-inside: |
+          def verify_token(...):
+            ...
+      - pattern: |
+          if MODE == "secure" and not hmac.compare_digest(...):
+            ...
+
+  - id: owasp-a10-traceback-in-response
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A10 Mishandling of Exceptional Conditions: a full Python traceback is
+      returned to the client.
+    metadata:
+      category: A10:2025
+    pattern: Response(traceback.format_exc(), ...)

@@ -1,0 +1,17 @@
+title = "OWASP Top 10:2025 lab gitleaks configuration"
+
+# Use the default gitleaks ruleset and allowlist only lab-owned fake values
+# and generated artifacts.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake lab fixture token, generated runtime data and local .env"
+paths = [
+  '''^runtime/''',
+  '''^\.env$''',
+]
+regexes = [
+  # Fake token literal in detections/test_detect.py test fixture.
+  '''eyJ0eXAiOiJKV1QifQ\.sig''',
+]

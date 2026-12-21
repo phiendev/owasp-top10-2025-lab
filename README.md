@@ -8,8 +8,9 @@ and automated before/after verification.
 **attack scripts → vulnerable app (exploited) → detections (audit log + WAF)
 → secure app (blocked) → `make verify` + evidence**
 
-> Work in progress: repo skeleton first; app, exploits, detections, secure
-> mode, security scans, verification, evidence and docs are built step by step.
+> Work in progress: app, exploits, detections, secure mode and security scans
+> are in place; the verification matrix, evidence and final docs are added in
+> later steps.
 
 ## OWASP Top 10:2025 coverage (planned)
 
@@ -38,6 +39,12 @@ make benign-waf     # normal user traffic through the ModSecurity WAF
 make attack-waf     # attack traffic through the WAF (CRS blocks SQLi/XSS)
 make detect         # run detection rules over WAF and app audit logs
 make test-detections
+make scan           # Semgrep SAST + Trivy SCA + Gitleaks secret scan
+make scan-sast      # Semgrep local rules over app/
+make scan-sca       # Trivy: vulnerable requirements flagged, secure clean
+make scan-secrets   # Gitleaks over git history
+make scan-dast      # ZAP baseline against the running app (A02 headers)
+make test-scans
 make down           # stop, keep runtime logs
 make reset          # stop and delete volumes and runtime logs
 ```
@@ -62,8 +69,24 @@ APP_MODE=secure make benign-waf && python3 detections/detect.py --expect clean
 APP_MODE=secure make attack-waf && python3 detections/detect.py --expect alerts
 ```
 
-The lab is uncommitted work in progress; exploits, detections, secure mode,
-DevSecOps scans, verification and evidence are added in later steps.
+DevSecOps scans (`runtime/reports/` holds the generated JSON/HTML reports):
+
+- **SAST** — Semgrep runs seven local rules in `security/semgrep/rules.yml`
+  covering A01, A02, A04, A05, A06, A08 and A10.
+- **SCA** — Trivy flags the outdated `requests==2.25.1` in
+  `app/requirements.txt` and expects zero findings for
+  `app/requirements-secure.txt` (A03).
+- **Secrets** — Gitleaks scans git history with
+  `security/gitleaks/gitleaks.toml`; lab demo values and runtime artifacts are
+  allowlisted.
+- **DAST** — ZAP baseline scans the running app and checks the A02 security
+  header alerts: present in vulnerable mode, gone in secure mode:
+  `make scan-dast` (vulnerable) and `APP_MODE=secure make scan-dast` (secure).
+- **CI** — `.github/workflows/ci.yml` runs the self-tests, the static scans and
+  a DAST before/after job on GitHub Actions.
+
+The lab is uncommitted work in progress; the verification matrix, evidence and
+final docs are added in later steps.
 
 ## Planned architecture
 
@@ -88,18 +111,18 @@ DevSecOps scans, verification and evidence are added in later steps.
 | `attacker` | Runtime for attack scripts (curl, Python) targeting only lab hosts |
 | `waf` | ModSecurity + OWASP CRS in front of the app (detection layer) |
 | `detections/` | Detection rules over app audit logs and WAF logs |
-| `security/` | Semgrep, Trivy, Gitleaks and ZAP configuration |
+| `security/` | Semgrep rules, Gitleaks config and WAF log configuration |
 | `scripts/` | Lifecycle, exploits, benign traffic, reports, verify, evidence |
 | `docs/` | Architecture, OWASP mapping, detections, evidence, triage runbook |
 
-## Planned detection and DevSecOps tooling
+## Detection and DevSecOps tooling
 
 - Detection: app JSON audit log + rule-based alerting; ModSecurity CRS (nginx).
-- SAST: Semgrep with local rules.
-- SCA: Trivy (filesystem / `requirements.txt`).
-- Secret scan: Gitleaks.
-- DAST: ZAP baseline scan (run separately / in CI).
-- CI: GitHub Actions running security scans and tests.
+- SAST: Semgrep with local rules (`make scan-sast`).
+- SCA: Trivy (filesystem / `requirements.txt`, `make scan-sca`).
+- Secret scan: Gitleaks (`make scan-secrets`).
+- DAST: ZAP baseline scan (`make scan-dast`, needs the lab running).
+- CI: GitHub Actions running self-tests, static scans and a DAST job.
 
 ## Planned stack (pinned images from step 0 spike)
 

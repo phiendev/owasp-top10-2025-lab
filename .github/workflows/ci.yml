@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Unit self-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax checks
+        run: |
+          python3 -m py_compile app/*.py app/routes/*.py detections/*.py scripts/*.py scripts/attacks/*.py
+          bash -n scripts/*.sh
+      - name: Detection rule self-tests
+        run: make test-detections
+      - name: Scan validator self-tests
+        run: make test-scans
+
+  static-scans:
+    name: Static security scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Semgrep SAST
+        run: make scan-sast
+      - name: Trivy SCA
+        run: make scan-sca
+      - name: Gitleaks secret scan
+        run: make scan-secrets
+
+  dast:
+    name: ZAP baseline before/after
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start lab in vulnerable mode
+        run: make up
+      - name: ZAP baseline (vulnerable)
+        run: make scan-dast
+      - name: Restart lab in secure mode
+        run: make reset && APP_MODE=secure make up
+      - name: ZAP baseline (secure)
+        run: APP_MODE=secure make scan-dast
+      - name: Secure smoke test
+        run: APP_MODE=secure make smoke
+      - name: Stop lab
+        if: always()
+        run: make reset
